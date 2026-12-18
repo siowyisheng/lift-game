@@ -7,16 +7,28 @@ A side-on building-management game where the player designs lift systems and tun
 ### The building
 
 **Building**:
-The fixed structure of floors a Scenario provides; the player does not add or remove floors or rooms.
+The fixed structure of Floors a Scenario provides; the player does not add or remove Floors.
 _Avoid_: Tower, map
 
 **Floor**:
-One storey of the Building, identified by its number, with the ground floor as 0.
+One storey of the Building, identified by its number, with the ground floor (the Lobby) as 0.
 _Avoid_: Level, storey
 
+**Tenant**:
+The occupant type of a Floor (e.g. Office, Residential, Restaurant, Hotel), which determines how many Passengers it has and when they travel.
+_Avoid_: Room, zone, business
+
 **Shaft**:
-A vertical slot the player places in the Building that contains exactly one Lift.
+A vertical slot the player places in the Building, spanning a contiguous range of Floors, that contains exactly one Lift.
 _Avoid_: Elevator bank, column
+
+**Sky Lobby**:
+A Floor where Shafts meet so that Passengers can transfer between Lifts.
+_Avoid_: Transfer floor, hub
+
+**Destination Panel**:
+A buildable upgrade on a Floor that lets Passengers enter their destination before boarding, instead of pressing up/down.
+_Avoid_: Destination dispatch, keypad
 
 ### Lifts
 
@@ -29,12 +41,32 @@ A buildable kind of Lift with its own stats (e.g. capacity, top speed, accelerat
 _Avoid_: Lift type, lift class
 
 **Service Zone**:
-The set of Floors a given Lift is allowed to stop at.
+The set of Floors within its Shaft's span that a given Lift is allowed to stop at.
 _Avoid_: Stops, coverage
 
 **Strategy**:
-The rules a Lift follows to decide which Calls to answer, where to go next, and where to wait when idle.
+A named, reusable set of rules, assigned to one or more Lifts, governing which Calls a Lift answers, where it goes next, and where it waits when idle.
 _Avoid_: Algorithm, AI, logic, program
+
+**Sweep Mode**:
+The part of a Strategy that picks the order in which a Lift serves Calls (e.g. Collective, Nearest Call First, Lobby Shuttle).
+_Avoid_: Scheduling mode, routing mode
+
+**Home Floor**:
+Where a Lift parks when it has nothing to do.
+_Avoid_: Idle floor, parking floor, rest floor
+
+**Full Threshold**:
+The load above which a Lift stops answering Calls and only drops Passengers off.
+_Avoid_: Bypass load, capacity limit
+
+**Door Dwell**:
+How long a Lift holds its doors open at a stop.
+_Avoid_: Door time, wait time
+
+**Dispatcher**:
+A building-wide controller, unlocked mid-game, that assigns each Call to exactly one Lift.
+_Avoid_: Group controller, scheduler, manager
 
 ### People
 
@@ -43,8 +75,16 @@ A person in the Building who wants to travel from one Floor to another.
 _Avoid_: Person, sim, rider, agent
 
 **Call**:
-A Passenger's request for a Lift at a Floor.
-_Avoid_: Request, hail, button press
+A Passenger's request at a Floor for a Lift, carrying a direction (or a destination, with a Destination Panel).
+_Avoid_: Request, hail, button press, hall call
+
+**Car Call**:
+A destination a Passenger selects from inside a Lift.
+_Avoid_: Stop request, floor button
+
+**Route**:
+The sequence of Lift rides (with any transfers at Sky Lobbies) a Passenger plans to reach their destination.
+_Avoid_: Path, itinerary, journey
 
 **Patience**:
 How long a Passenger will wait for a Lift before giving up and taking the stairs.
@@ -59,3 +99,11 @@ _Avoid_: Level, stage, mission
 **Rush Hour**:
 A period of the simulated day with heavy traffic in a dominant direction (e.g. morning up-peak, evening down-peak).
 _Avoid_: Peak, surge
+
+**Wait Time**:
+How long a Passenger waits from placing a Call until boarding a Lift; the primary scored measure.
+_Avoid_: Queue time, delay
+
+**Stair Walker**:
+A Passenger whose Patience ran out and who took the stairs; counted against the score.
+_Avoid_: Lost passenger, dropout, abandon
