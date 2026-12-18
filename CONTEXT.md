@@ -109,7 +109,7 @@ A playable level: a Building, Shaft Slots, a build budget, a traffic pattern ove
 _Avoid_: Level, stage, mission
 
 **Rush Hour**:
-A period of the simulated day with heavy traffic in a dominant direction (e.g. morning up-peak, evening down-peak).
+One of three fixed, named windows of heavy traffic shared by every Scenario: Morning Rush (07:30–10:00, mostly up), Lunch Rush (11:45–13:30) and Evening Rush (17:00–19:00, mostly down).
 _Avoid_: Peak, surge
 
 **Wait Time**:
