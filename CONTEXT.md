@@ -22,6 +22,10 @@ _Avoid_: Room, zone, business
 A vertical slot the player places in the Building, spanning a contiguous range of Floors, that contains exactly one Lift.
 _Avoid_: Elevator bank, column
 
+**Shaft Slot**:
+A fixed position in the Building's core, set by the Scenario, where a Shaft may be placed.
+_Avoid_: Column, bay
+
 **Sky Lobby**:
 A Floor where Shafts meet so that Passengers can transfer between Lifts.
 _Avoid_: Transfer floor, hub
@@ -39,6 +43,10 @@ _Avoid_: Elevator, car, cab
 **Lift Model**:
 A buildable kind of Lift with its own stats (e.g. capacity, top speed, acceleration, door speed, cost).
 _Avoid_: Lift type, lift class
+
+**Standard / Express / Freight**:
+The three Lift Models: balanced and cheap; fast with a small car; large and slow.
+_Avoid_: Normal, high-speed, cargo
 
 **Service Zone**:
 The set of Floors within its Shaft's span that a given Lift is allowed to stop at.
@@ -68,6 +76,10 @@ _Avoid_: Door time, wait time
 A building-wide controller, unlocked mid-game, that assigns each Call to exactly one Lift.
 _Avoid_: Group controller, scheduler, manager
 
+**Dispatch Policy**:
+The rule the Dispatcher uses to assign Calls (Nearest Lift, Least Loaded, Best Estimated Arrival, or Zoned).
+_Avoid_: Dispatch mode, algorithm
+
 ### People
 
 **Passenger**:
@@ -87,13 +99,13 @@ The sequence of Lift rides (with any transfers at Sky Lobbies) a Passenger plans
 _Avoid_: Path, itinerary, journey
 
 **Patience**:
-How long a Passenger will wait for a Lift before giving up and taking the stairs.
+How long a Passenger will wait for a Lift before giving up and taking the stairs; varies by Tenant.
 _Avoid_: Tolerance, timeout
 
 ### Play
 
 **Scenario**:
-A playable level: a Building, a budget, a traffic pattern over a simulated day, and target scores to beat.
+A playable level: a Building, Shaft Slots, a build budget, a traffic pattern over a simulated day, and target scores to beat.
 _Avoid_: Level, stage, mission
 
 **Rush Hour**:
