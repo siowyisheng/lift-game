@@ -1,4 +1,4 @@
-# Lift Game
+# Going Up!
 
 A side-on building-management game where the player designs lift systems and tunes the rules lifts follow, so that passengers reach their floors quickly.
 
@@ -49,7 +49,7 @@ The three Lift Models: balanced and cheap; fast with a small car; large and slow
 _Avoid_: Normal, high-speed, cargo
 
 **Service Zone**:
-The set of Floors within its Shaft's span that a given Lift is allowed to stop at.
+The set of Floors within its Shaft's span that a given Lift is allowed to stop at; belongs to the Lift, not its Strategy.
 _Avoid_: Stops, coverage
 
 **Strategy**:
@@ -119,3 +119,19 @@ _Avoid_: Queue time, delay
 **Stair Walker**:
 A Passenger whose Patience ran out and who took the stairs; counted against the score.
 _Avoid_: Lost passenger, dropout, abandon
+
+**Day Clock**:
+The time of day shown to the player, which runs far faster than the motion of Lifts and Passengers.
+_Avoid_: Game time, world time
+
+**Game Second**:
+The unit in which motion, Patience and Wait Time are measured; a fixed number of Game Seconds pass per Day Clock minute.
+_Avoid_: Tick, real second, sim time
+
+**Stars**:
+The 0–3 rating a Scenario awards, from its Wait Time and Stair Walker targets.
+_Avoid_: Grade, rank, medal
+
+**Hako-chan**:
+The lift-attendant mascot who introduces each Scenario.
+_Avoid_: Guide, tutor
