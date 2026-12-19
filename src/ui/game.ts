@@ -1,4 +1,8 @@
+import { AudioDirector } from '../audio/director';
+import { audio } from '../audio/engine';
 import { Scene, type SceneState } from '../render/scene';
+import { rushHourAt } from '../sim/rush';
+import type { SimEvent } from '../sim/sim';
 import { SCENARIOS, type Scenario } from '../sim/scenarios';
 import { Simulation } from '../sim/sim';
 import type { Strategy } from '../sim/strategy';
@@ -29,6 +33,8 @@ export class Game {
   speed = 1;
   private accumulator = 0;
   private finished = false;
+  private onTitle = true;
+  readonly director = new AudioDirector(audio);
   private panelRefresh = 0;
   private root: HTMLElement;
   private els!: {
@@ -40,6 +46,8 @@ export class Game {
     speeds: HTMLButtonElement[];
     play: HTMLButtonElement;
     dispatcherBtn: HTMLButtonElement;
+    rushBadge: HTMLElement;
+    audioPanel: HTMLElement;
     title: HTMLElement;
     stats: HTMLElement;
     panel: HTMLElement;
@@ -61,6 +69,7 @@ export class Game {
     };
     this.scene.app.ticker.add((t) => this.frame(t.deltaMS / 1000));
     window.addEventListener('keydown', (e) => this.key(e));
+    this.bindAudio();
     window.addEventListener('resize', () => this.scene.fit());
     this.loadScenario(SCENARIOS[0], false);
     this.showTitle();
@@ -83,6 +92,9 @@ export class Game {
       this.sim.events.length = 0;
     }
     this.scene.load(this.sim);
+    this.director.reset(this.sim);
+    this.onTitle = false;
+    audio.restartMusic();
     this.paused = true;
     this.finished = false;
     this.accumulator = 0;
@@ -100,6 +112,7 @@ export class Game {
 
   showTitle(): void {
     this.paused = true;
+    this.onTitle = true;
     this.overlay(titleScreen(this, (i) => this.loadScenario(SCENARIOS[i])));
   }
 
@@ -117,6 +130,7 @@ export class Game {
     const id = this.sim.scenario.id;
     this.save.stars[id] = Math.max(this.save.stars[id] ?? 0, result.stars);
     writeSave(this.save);
+    window.setTimeout(() => audio.synth?.fanfare(result.stars), 350);
     const index = SCENARIOS.indexOf(this.sim.scenario);
     const next = SCENARIOS[index + 1];
     this.overlay(
@@ -163,10 +177,12 @@ export class Game {
         ticks++;
       }
       if (ticks === MAX_TICKS_PER_FRAME) this.accumulator = 0;
-      this.drainEvents();
       if (this.sim.isOver) this.finish();
     }
+    const events = this.drainEvents();
     this.scene.render(this.sim, this.sceneState, dt);
+    if (this.onTitle) this.director.title();
+    else this.director.frame(this.sim, this.scene, { paused: this.paused || this.finished, speed: this.speed, realDt: dt }, events);
     this.updateHud();
     this.panelRefresh -= dt;
     if (this.panelRefresh <= 0) {
@@ -175,10 +191,82 @@ export class Game {
     }
   }
 
-  private drainEvents(): void {
-    for (const e of this.sim.events.splice(0)) {
+  private drainEvents(): SimEvent[] {
+    const events = this.sim.events.splice(0);
+    for (const e of events) {
       if (e.kind === 'sold') this.toast(`Lift #${e.liftId} sold. Refunded ${yen(e.refund)}.`);
     }
+    return events;
+  }
+
+  // ───────────────────────────────── audio ─────────────────────────────────
+
+  private bindAudio(): void {
+    // Browsers only allow sound after a user gesture.
+    const unlock = () => audio.unlock();
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    document.addEventListener(
+      'click',
+      (e) => {
+        const button = (e.target as HTMLElement).closest('button');
+        if (button && !button.disabled) audio.synth?.click();
+      },
+      true,
+    );
+    document.addEventListener(
+      'change',
+      (e) => {
+        const input = e.target as HTMLInputElement;
+        if (input.type === 'checkbox' || input.type === 'radio') audio.synth?.toggle(input.type === 'radio' || input.checked);
+      },
+      true,
+    );
+    this.director.onRushHour = (r) => this.toast(`${r.emoji} ${r.name} begins!`);
+  }
+
+  private audioControls(): HTMLElement {
+    const s = audio.settings;
+    const slider = (label: string, key: 'music' | 'sfx') => {
+      const input = h('input', {
+        type: 'range',
+        min: '0',
+        max: '1',
+        step: '0.05',
+        value: String(s[key]),
+        oninput: () => {
+          audio.setSettings({ [key]: Number(input.value) });
+          if (key === 'sfx') audio.synth?.click();
+        },
+      });
+      return h('label', { class: 'slider' }, h('span', {}, label), input);
+    };
+    return h(
+      'div',
+      { class: 'audio-panel', hidden: true },
+      h('b', {}, 'Sound'),
+      slider('🎵 Music', 'music'),
+      slider('🔔 Effects', 'sfx'),
+      h(
+        'label',
+        { class: 'check' },
+        h('input', {
+          type: 'checkbox',
+          checked: s.muted,
+          onchange: (e: Event) => {
+            audio.setSettings({ muted: (e.target as HTMLInputElement).checked });
+            this.updateAudioButton();
+          },
+        }),
+        ' Mute everything',
+      ),
+    );
+  }
+
+  private audioButton!: HTMLButtonElement;
+
+  private updateAudioButton(): void {
+    this.audioButton.textContent = audio.settings.muted ? '🔇' : '🔊';
   }
 
   // ─────────────────────────────── controls ────────────────────────────────
@@ -273,6 +361,17 @@ export class Game {
       h('button', { class: 'ctl speed', title: `${s}× speed (${i + 1})`, onclick: () => this.setSpeed(s) }, `${s}×`),
     );
     const dispatcherBtn = h('button', { class: 'pill', onclick: () => this.setPanel({ kind: 'dispatcher' }) }, '🛰 Dispatcher');
+    const rushBadge = h('div', { class: 'rush-badge', hidden: true });
+    const audioPanel = this.audioControls();
+    this.audioButton = h('button', {
+      class: 'pill',
+      title: 'Sound settings',
+      onclick: () => {
+        audio.unlock();
+        audioPanel.hidden = !audioPanel.hidden;
+      },
+    });
+    this.updateAudioButton();
     const title = h('div', { class: 'scenario-title' });
     const top = h(
       'header',
@@ -283,17 +382,19 @@ export class Game {
       h('div', { class: 'clock-box' }, clock, h('div', { class: 'progress' }, progress)),
       budget,
       h('div', { class: 'controls' }, play, ...speeds),
+      rushBadge,
       h('div', { class: 'spacer' }),
       h('button', { class: 'pill', onclick: () => this.setPanel({ kind: 'strategies', strategyId: this.save.strategies[0].id }) }, '📋 Strategies'),
       dispatcherBtn,
+      this.audioButton,
       h('button', { class: 'pill', title: 'Re-centre the view', onclick: () => this.scene.fit() }, '⌂'),
     );
     const stats = h('div', { id: 'stats' });
     const panel = h('aside', { id: 'panel' });
     const overlay = h('div', { id: 'overlay' });
     const toasts = h('div', { id: 'toasts' });
-    this.root.append(stage, top, stats, panel, toasts, overlay);
-    this.els = { stage, top, clock, progress, budget, speeds, play, dispatcherBtn, title, stats, panel, overlay, toasts };
+    this.root.append(stage, top, audioPanel, stats, panel, toasts, overlay);
+    this.els = { stage, top, clock, progress, budget, speeds, play, dispatcherBtn, rushBadge, audioPanel, title, stats, panel, overlay, toasts };
   }
 
   private lastHud = '';
@@ -307,6 +408,9 @@ export class Game {
     if (key === this.lastHud) return;
     this.lastHud = key;
     this.els.clock.textContent = formatClock(sim.clockMinute);
+    const rush = rushHourAt(sim.clockMinute);
+    this.els.rushBadge.hidden = !rush;
+    if (rush) this.els.rushBadge.textContent = `${rush.emoji} ${rush.name}!`;
     this.els.progress.style.width = `${(100 * sim.time) / DAY_LENGTH}%`;
     this.els.budget.textContent = yen(sim.budget);
     this.els.play.textContent = this.paused ? '▶' : '⏸';

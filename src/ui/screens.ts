@@ -2,7 +2,32 @@ import { SCENARIOS, type Scenario } from '../sim/scenarios';
 import type { SimResult, Simulation } from '../sim/sim';
 import { h, html, stars } from './dom';
 import type { Game } from './game';
+import { audio } from '../audio/engine';
 import { hakoChan } from './mascot';
+
+/** Reveal `line` a few letters at a time while Hako-chan babbles. */
+function typewriter(el: HTMLElement, line: string): { finish: () => boolean } {
+  let shown = 0;
+  el.textContent = '';
+  const timer = window.setInterval(() => {
+    if (!el.isConnected) return window.clearInterval(timer);
+    shown = Math.min(line.length, shown + 2);
+    el.textContent = line.slice(0, shown);
+    const ch = line.charCodeAt(shown - 1);
+    if (shown % 4 === 2 && /[a-z0-9]/i.test(line[shown - 1] ?? '')) audio.synth?.babble(ch);
+    if (shown >= line.length) window.clearInterval(timer);
+  }, 32);
+  return {
+    /** Show the whole line; returns false if it was already complete. */
+    finish: () => {
+      if (shown >= line.length) return false;
+      shown = line.length;
+      el.textContent = line;
+      window.clearInterval(timer);
+      return true;
+    },
+  };
+}
 
 export function titleScreen(game: Game, pick: (index: number) => void): HTMLElement {
   const cards = SCENARIOS.map((s, i) => {
@@ -49,12 +74,14 @@ export function introScreen(scenario: Scenario, done: () => void): HTMLElement {
   const text = h('p', { class: 'speech-text' });
   const next = h('button', { class: 'primary' });
   const pager = h('div', { class: 'pager' });
+  let typing = { finish: () => false };
   const show = () => {
-    text.textContent = lines[i];
+    typing = typewriter(text, lines[i]);
     next.textContent = i === lines.length - 1 ? "Let's go! ▶" : 'Next ›';
     pager.textContent = `${i + 1} / ${lines.length}`;
   };
   next.onclick = () => {
+    if (typing.finish()) return;
     if (i < lines.length - 1) {
       i++;
       show();

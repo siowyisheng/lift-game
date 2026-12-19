@@ -17,15 +17,18 @@ npm run dev
 - Scenario 5 unlocks the **🛰 Dispatcher**, which hands each Call to exactly one Lift.
 - `Space` pauses, `1`–`4` set speed (1×/2×/4×/8×), and you can scroll or drag to look around (ctrl+scroll zooms).
 
+Sound: a bossa-nova "elevator music" soundtrack follows the time of day and gets tense when Passengers do, and each Lift Model has its own arrival chime. It's all synthesized in code (see `docs/adr/0003-synthesized-audio.md`); use the 🔊 button for volume and mute.
+
 Stars come from the average **Wait Time** and the share of **Stair Walkers**. After a day ends you can replay it with the same layout to iterate on your logic.
 
 ## Project layout
 
 - `src/sim/`: deterministic, headless simulation (no DOM or rendering). See `docs/adr/0002-deterministic-headless-sim.md`.
 - `src/render/`: PixiJS side-on renderer (all art is drawn in code).
+- `src/audio/`: synthesized music and sound effects (composer, Web Audio engine, director).
 - `src/ui/`: HUD, panels, screens, saved progress (localStorage).
 - `CONTEXT.md`: the domain glossary. Use its terms.
-- `docs/adr/`: architecture decisions (two clocks, deterministic sim).
+- `docs/adr/`: architecture decisions (two clocks, deterministic sim, synthesized audio).
 
 ```bash
 npm test          # simulation tests, including "every Scenario can earn 3 stars"

@@ -5,7 +5,8 @@ import { planFirstLeg } from './routing';
 import type { Scenario } from './scenarios';
 import { DEFAULT_STRATEGY, type Strategy } from './strategy';
 import { generateTrips, type Trip } from './traffic';
-import { DAY_LENGTH, TICK, hm, toClockMinute } from './time';
+import { rushHourAt } from './rush';
+import { DAY_LENGTH, TICK, toClockMinute } from './time';
 
 export type DispatchPolicy = 'nearest' | 'leastLoaded' | 'eta' | 'zoned';
 
@@ -41,7 +42,6 @@ export type SimEvent =
   | { kind: 'sold'; liftId: number; refund: number }
   | { kind: 'stairs'; passengerId: number; floor: number };
 
-const MORNING_RUSH: [number, number] = [hm('07:30'), hm('10:00')];
 const DESPAWN_AFTER = 5;
 const RETHINK_INTERVAL = 0.2;
 const BRAKE_TOLERANCE = 0.15;
@@ -477,8 +477,7 @@ export class Simulation {
   homeFloor(lift: Lift): number {
     const zone = lift.serviceZone;
     if (this.dispatched(lift) && this.dispatcher.morningLobbyParking) {
-      const m = this.clockMinute;
-      if (m >= MORNING_RUSH[0] && m <= MORNING_RUSH[1]) return zone[0];
+      if (rushHourAt(this.clockMinute)?.id === 'morning') return zone[0];
     }
     const home = this.strategyOf(lift).home;
     switch (home.kind) {
