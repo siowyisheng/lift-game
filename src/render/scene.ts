@@ -110,6 +110,10 @@ export class Scene {
     this.world.position.set(width / 2 - this.camX * this.scale, height / 2 - this.camY * this.scale);
   }
 
+  worldToScreen(wx: number, wy: number): { x: number; y: number } {
+    return { x: wx * this.scale + this.world.position.x, y: wy * this.scale + this.world.position.y };
+  }
+
   screenToWorld(sx: number, sy: number): { x: number; y: number } {
     return { x: (sx - this.world.position.x) / this.scale, y: (sy - this.world.position.y) / this.scale };
   }

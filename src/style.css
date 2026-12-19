@@ -194,3 +194,17 @@ kbd { background: #fff; border: 1px solid var(--line); border-bottom-width: 3px;
   #panel { width: calc(100% - 20px); top: auto; height: 55%; }
   #stats { transform: scale(.85); transform-origin: bottom left; }
 }
+
+/* ── Audio and Rush Hours ───────────────────────────────── */
+.rush-badge {
+  background: #ffe1ec; color: var(--pink-deep); font-weight: 800; border-radius: 999px; padding: 4px 12px;
+  white-space: nowrap; animation: wiggle 1.6s ease-in-out infinite;
+}
+.rush-badge[hidden] { display: none; }
+@keyframes wiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) scale(1.04); } }
+.audio-panel {
+  position: absolute; top: 70px; right: 60px; z-index: 9; width: 260px; display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 14px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow);
+}
+.audio-panel[hidden] { display: none; }
+.audio-panel .slider { grid-template-columns: 90px 1fr; }
