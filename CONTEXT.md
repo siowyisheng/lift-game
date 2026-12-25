@@ -138,8 +138,12 @@ _Avoid_: Capacity, flow rate
 How long a Passenger can wait, summed over a Journey, before waiting starts adding Frustration; the same for everyone.
 _Avoid_: Tolerance, timeout, grace
 
+**Effort**:
+How much climbing a Journey takes: 2 per Floor on Stairs or a Ramp, 1 per Floor on an Escalator, 0 in a Lift. It adds up over the whole Journey and turns into Frustration through one curve: the first 2 Effort are free (one flight of Stairs or Ramp, *or* two Escalator Floors, never both), then each extra point costs more than the last, so an extra flight of Stairs never costs less than an extra Escalator Floor at the same point.
+_Avoid_: Fatigue, exertion, stamina
+
 **Frustration**:
-How unhappy a Passenger is with a Journey, capped at Max Frustration. It rises from Wait Time beyond Patience, from using more than one flight of Stairs or Ramp in the Journey (rising exponentially with each extra one), and from using three or more Escalators (mild at three and four, then rising steeply). Passengers never give up; they keep going however frustrated they are.
+How unhappy a Passenger is with a Journey, capped at Max Frustration: the Effort curve plus one point per Game Second of Wait Time beyond Patience. Passengers never give up; they keep going however frustrated they are.
 _Avoid_: Anger, mood, stress
 
 **Max Frustration**:

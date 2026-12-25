@@ -8,6 +8,8 @@ import { DEFAULT_STRATEGY } from './strategy';
 import { TENANTS } from './tenants';
 import type { Trip } from './traffic';
 import { carY, floorY } from '../render/world';
+import { autoLayouts, runAuto } from '../../scripts/autobuild';
+import { REFERENCE } from '../../scripts/reference';
 
 /** A small Building: offices on the left, homes on the right, an 8-Cell core in the middle. */
 const tower = (floors: number, extra: Partial<Scenario> = {}): Scenario => ({
@@ -319,4 +321,19 @@ describe('scenarios', () => {
     };
     expect(play()).toEqual(play());
   });
+});
+
+describe('every Scenario can be passed', () => {
+  // Each Scenario's reference layout (see scripts/reference.ts) must earn
+  // 3 Stars within its Budget Cap; a player can always do at least this well.
+  for (const scenario of SCENARIOS) {
+    it(`${scenario.label} ${scenario.title}`, () => {
+      const name = REFERENCE[scenario.id];
+      expect(name, 'missing reference layout').toBeDefined();
+      const layout = autoLayouts(scenario).find((l) => l.name === name)!;
+      const result = runAuto(scenario, layout)!;
+      expect(result.spend).toBeLessThanOrEqual(scenario.budgetCap);
+      expect(result.stars).toBe(3);
+    }, 60_000);
+  }
 });

@@ -72,12 +72,21 @@ export class BuildingView {
   }
 
   private ground(b: Building): void {
-    const left = -60;
-    const right = b.width + 60;
-    const depthBelow = Math.max(3, -b.lowest * FLOOR_H + 2.5);
-    const earth = new THREE.Mesh(new THREE.BoxGeometry(right - left, depthBelow, DEPTH + 6), toon(EARTH));
-    earth.position.set((left + right) / 2, -depthBelow / 2 - SLAB, -3);
-    this.group.add(earth);
+    const left = -400;
+    const right = b.width + 400;
+    const depthBelow = Math.max(300, -b.lowest * FLOOR_H + 2.5);
+    // Earth around and below the Building, leaving its basements open as a cut-away.
+    const dig = Math.max(0, -b.lowest * FLOOR_H);
+    const earthBox = (x0: number, x1: number, top: number, bottom: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, top - bottom, DEPTH + 6), toon(EARTH));
+      m.position.set((x0 + x1) / 2, (top + bottom) / 2, -3);
+      this.group.add(m);
+    };
+    const pad = 0.3;
+    earthBox(left, -pad, -SLAB, -SLAB - depthBelow);
+    earthBox(b.width + pad, right, -SLAB, -SLAB - depthBelow);
+    earthBox(-pad, b.width + pad, -SLAB - dig - 0.05, -SLAB - depthBelow);
+    if (dig === 0) earthBox(-pad, b.width + pad, -SLAB, -SLAB - 0.05);
     const grass = new THREE.Mesh(new THREE.BoxGeometry(right - left, 0.18, DEPTH + 6), toon(GRASS));
     grass.position.set((left + right) / 2, -0.09 - SLAB + 0.02, -3);
     this.group.add(grass);

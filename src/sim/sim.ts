@@ -249,7 +249,7 @@ export class Simulation {
     if (!this.scenario.tools.flights.includes(kind)) return `${FLIGHT_MODELS[kind].name} are not available here.`;
     if (floor < this.lowest || floor >= this.highest) return 'There is no Floor above to connect to.';
     const w = FLIGHT_MODELS[kind].width;
-    for (let i = 0; i < w; i++) if (!this.isFree(floor, x + i)) return `${FLIGHT_MODELS[kind].name} need ${w} free Cells.`;
+    for (let i = 0; i < w; i++) if (!this.isFree(floor, x + i)) return `${FLIGHT_MODELS[kind].name} ${kind === 'stairs' ? 'need' : 'needs'} ${w} free Cells side by side.`;
     return null;
   }
 
