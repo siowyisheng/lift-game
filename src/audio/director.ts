@@ -1,7 +1,6 @@
 import type { Simulation, SimEvent } from '../sim/sim';
-import { rushHourAt, type RushHour, type RushHourId } from '../sim/rush';
 import type { Scene } from '../render/scene';
-import { FLOOR_H, SLOT_W, STAIR_W } from '../render/layout';
+import { FLOOR_H, floorY } from '../render/world';
 import { sectionAt } from './composer';
 import type { AudioEngine } from './engine';
 
@@ -12,82 +11,68 @@ interface LiftMemory {
 }
 
 /** Minimum seconds between two plays of the same kind of sound. */
-const THROTTLE: Record<string, number> = { ding: 0.12, whoosh: 0.1, blip: 0.045, grumble: 0.25 };
+const THROTTLE: Record<string, number> = { ding: 0.12, whoosh: 0.1, blip: 0.045, grumble: 0.3, step: 0.07 };
 
 /**
  * Turns what happens in the Simulation into sound: positional effects for
- * on-screen Lifts, Rush Hour jingles, and the music's Section and Tension.
+ * on-screen Transport, and the music's Section and Tension.
  * Reads sim state only, so it cannot affect the deterministic simulation.
  */
 export class AudioDirector {
   private lifts = new Map<number, LiftMemory>();
   private lastPlayed: Record<string, number> = {};
-  private rush: RushHourId | null = null;
   private tension = 0;
-  onRushHour: (rush: RushHour) => void = () => {};
 
-  constructor(private engine: AudioEngine) {}
+  constructor(readonly engine: AudioEngine) {}
 
   /** New day: forget previous state without playing anything. */
-  reset(sim: Simulation): void {
+  reset(): void {
     this.lifts.clear();
     this.tension = 0;
-    this.rush = rushHourAt(sim.clockMinute)?.id ?? null;
   }
 
   title(): void {
     this.engine.setState({ section: 'title', tension: 0, paused: false });
+    this.engine.synth?.setHum(0, 0);
   }
 
   frame(sim: Simulation, scene: Scene, opts: { paused: boolean; speed: number; realDt: number }, events: SimEvent[]): void {
-    const minute = sim.clockMinute;
-    const rush = rushHourAt(minute);
-
-    // Music state
-    const strained = [...sim.passengers.values()].filter(
-      (p) => p.state === 'waiting' && sim.time - p.waitStart > p.patience * 0.5,
-    ).length;
-    const target = Math.min(1, strained / Math.max(4, sim.floors * 0.5));
+    // Music: Tension follows how many people are getting frustrated.
+    let strained = 0;
+    let active = 0;
+    for (const p of sim.passengers.values()) {
+      if (p.state !== 'waiting' && p.state !== 'queued') continue;
+      active++;
+      if (sim.frustration(p) >= 20) strained++;
+    }
+    const target = Math.min(1, strained / Math.max(4, active * 0.4));
     this.tension += (target - this.tension) * Math.min(1, opts.realDt * 0.6);
-    this.engine.setState({
-      section: sectionAt(minute, rush?.id === 'lunch'),
-      tension: this.tension,
-      paused: opts.paused,
-    });
+    this.engine.setState({ section: sectionAt(sim.clockMinute), tension: this.tension, paused: opts.paused });
 
     const synth = this.engine.synth;
     if (!synth || !this.engine.ready) {
       this.remember(sim);
       return;
     }
-
-    // Rush Hour announcements
-    if ((rush?.id ?? null) !== this.rush) {
-      this.rush = rush?.id ?? null;
-      if (rush && !opts.paused) {
-        synth.rushJingle();
-        this.onRushHour(rush);
-      }
-    }
-
     if (opts.paused) {
+      synth.setHum(0, 0);
       this.remember(sim);
       return;
     }
 
     const volume = opts.speed >= 4 ? 0.5 : opts.speed >= 2 ? 0.8 : 1;
-    const layout = scene.geometry;
-    const view = scene.app.screen;
+    const w = scene.el.clientWidth;
+    const h = scene.el.clientHeight;
     const place = (wx: number, wy: number) => {
-      const s = scene.worldToScreen(wx, wy);
-      const visible = s.x >= -40 && s.x <= view.width + 40 && s.y >= -40 && s.y <= view.height + 40;
-      return { visible, pan: Math.max(-0.85, Math.min(0.85, (s.x / view.width) * 2 - 1)) };
+      const s = scene.project(wx, wy);
+      const visible = s.x >= -40 && s.x <= w + 40 && s.y >= -40 && s.y <= h + 40;
+      return { visible, pan: Math.max(-0.85, Math.min(0.85, (s.x / w) * 2 - 1)) };
     };
 
     for (const lift of sim.lifts) {
       const before = this.lifts.get(lift.id);
       if (!before) continue;
-      const where = place(layout.slotX(lift.slot) + SLOT_W / 2, layout.floorY(lift.pos) - FLOOR_H / 2);
+      const where = place(lift.x + 0.5, floorY(lift.pos) + FLOOR_H / 2);
       if (!where.visible) continue;
       const arrived = before.doorOpen === 0 && lift.doorOpen > 0;
       const closing = lift.state === 'closing' && before.state !== 'closing';
@@ -101,10 +86,31 @@ export class AudioDirector {
       if (delta !== 0 && this.allow('blip')) synth.blip(delta > 0, lift.passengerIds.length, where.pan, volume);
     }
 
+    // Escalator hum and footsteps on Stairs and Ramps, from what's in view.
+    let hum = 0;
+    let humPan = 0;
+    let walkers = 0;
+    let walkPan = 0;
+    for (const f of sim.flights) {
+      const where = place(f.x + f.width / 2, floorY(f.floor) + FLOOR_H / 2);
+      if (!where.visible) continue;
+      if (f.kind === 'escalator') {
+        hum += 1;
+        humPan += where.pan;
+      } else if (f.riders.length > 0) {
+        walkers += f.riders.length;
+        walkPan = where.pan;
+      }
+    }
+    synth.setHum(Math.min(1, hum / 4) * (volume * 0.8), hum ? humPan / hum : 0);
+    if (walkers > 0 && this.allow('step', 0.35 / Math.min(4, walkers) / Math.max(1, opts.speed * 0.5))) {
+      synth.footstep(walkPan, volume * Math.min(1, 0.4 + walkers * 0.1));
+    }
+
     for (const e of events) {
-      if (e.kind === 'stairs') {
-        const where = place(STAIR_W / 2, layout.floorY(e.floor) - FLOOR_H / 2);
-        if (where.visible && this.allow('grumble')) synth.grumble(where.pan, volume);
+      if (e.kind === 'stranded' || (e.kind === 'mood' && e.mood >= 2)) {
+        const where = place(sim.building.width / 2, floorY(e.floor) + FLOOR_H / 2);
+        if (where.visible && this.allow('grumble')) synth.grumble(where.pan, volume * (e.kind === 'stranded' ? 1 : 0.6));
       } else if (e.kind === 'built') {
         synth.build();
       } else if (e.kind === 'sold') {
@@ -123,9 +129,9 @@ export class AudioDirector {
     for (const id of this.lifts.keys()) if (!live.has(id)) this.lifts.delete(id);
   }
 
-  private allow(kind: string): boolean {
+  private allow(kind: string, gap = THROTTLE[kind] ?? 0): boolean {
     const now = performance.now() / 1000;
-    if (now - (this.lastPlayed[kind] ?? -1) < (THROTTLE[kind] ?? 0)) return false;
+    if (now - (this.lastPlayed[kind] ?? -1) < gap) return false;
     this.lastPlayed[kind] = now;
     return true;
   }

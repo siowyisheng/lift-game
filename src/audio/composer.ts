@@ -201,10 +201,11 @@ export function composeBar(bar: number, ctx: BarContext): { chord: Chord; events
 }
 
 /** Which Section the music plays at a Day Clock minute. */
-export function sectionAt(clockMinute: number, lunchRush: boolean): Section {
+/** The music's Section for a time of day; lunchtime gets its own bouncier groove. */
+export function sectionAt(clockMinute: number): Section {
   if (clockMinute < 7 * 60 + 30) return 'dawn';
   if (clockMinute >= 19 * 60 + 30) return 'night';
-  if (lunchRush) return 'lunch';
+  if (clockMinute >= 11 * 60 + 45 && clockMinute < 13 * 60 + 30) return 'lunch';
   return 'day';
 }
 
