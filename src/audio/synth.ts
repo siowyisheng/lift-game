@@ -205,7 +205,7 @@ export class Synth {
     this.osc('triangle', f, t, t + 0.09, g);
   }
 
-  /** A Stair Walker's grumpy "hmph". */
+  /** A frustrated Passenger's grumpy "hmph". */
   grumble(pan: number, volume: number, t = this.ctx.currentTime): void {
     const out = this.filter('lowpass', 1100, 1, this.gain(volume, this.panned(pan, this.sfx)));
     const formant = this.filter('bandpass', 700, 3, out);
@@ -273,13 +273,39 @@ export class Synth {
     this.osc('sine', pitch, t, t + 0.1, body);
   }
 
-  /** Short vibes motif announcing a Rush Hour. */
-  rushJingle(t = this.ctx.currentTime): void {
-    const out = this.gain(0.9, this.sfx);
-    [72, 76, 79, 84].forEach((m, i) => this.bell(midiToHz(m), t + i * 0.11, 0.1, 0.7, out));
+  /** A soft footstep on Stairs or a Ramp. */
+  footstep(pan: number, volume: number, t = this.ctx.currentTime): void {
+    const out = this.filter('lowpass', 900, 0.7, this.gain(volume, this.panned(pan, this.sfx)));
     const g = this.gain(0, out);
-    this.env(g, t + 0.44, 0.08, 0.002, 0.04);
-    this.osc('triangle', 1750, t + 0.44, t + 0.5, g);
+    this.env(g, t, 0.16, 0.002, 0.05);
+    this.noiseBurst(t, 0.07, g);
+    const knock = this.gain(0, out);
+    this.env(knock, t, 0.08, 0.002, 0.04);
+    this.osc('sine', 170 + Math.random() * 40, t, t + 0.06, knock);
+  }
+
+  private hum: { gain: GainNode; pan: StereoPannerNode } | null = null;
+
+  /** The low, steady hum of Escalators in view; level 0 silences it. */
+  setHum(level: number, pan: number): void {
+    if (!this.hum) {
+      const pan2 = this.ctx.createStereoPanner();
+      pan2.connect(this.sfx);
+      const gain = this.gain(0, pan2);
+      const lp = this.filter('lowpass', 320, 0.8, gain);
+      for (const [f, a] of [[58, 1], [116, 0.45], [174, 0.15]] as const) {
+        const o = this.ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        const g = this.gain(a, lp);
+        o.connect(g);
+        o.start();
+      }
+      this.hum = { gain, pan: pan2 };
+    }
+    const now = this.ctx.currentTime;
+    this.hum.gain.gain.setTargetAtTime(Math.min(0.06, level * 0.03), now, 0.3);
+    this.hum.pan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, pan)), now, 0.3);
   }
 
   /** End-of-day fanfare with one chime per star (or a sad little fall). */

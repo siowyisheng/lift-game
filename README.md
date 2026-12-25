@@ -1,6 +1,6 @@
 # Going Up!
 
-A cosy, anime-flavoured lift-logic puzzle game seen side-on, in the spirit of Sim Tower. Build Shafts, pick Lift Models, and tune the Strategies your Lifts follow so the office workers, residents, hotel guests and ramen fans reach their Floors before their Patience runs out.
+A cosy, anime-flavoured circulation puzzle game, seen side-on in toon-shaded 3D. Build Lifts, Stairs, Escalators and Ramps so that office workers, residents, hotel guests, cinema crowds and metro commuters reach their Tenants with as little Frustration as possible, including the **Wheelbound** people in wheelchairs or pushing strollers and trolleys, who can only use Lifts and Ramps.
 
 Your guide is **Hako-chan**, an earnest lift attendant who takes every Wait Time personally.
 
@@ -11,28 +11,33 @@ npm install
 npm run dev
 ```
 
-- Click an empty **Shaft Slot** to build a Lift (Standard, Express or Freight). Shafts can span part of the building and stack in one slot.
-- Click a Lift to set its **Strategy** and **Service Zone** (which Floors it stops at), or to sell it.
-- **📋 Strategies** opens the Strategy library: Sweep Mode, Home Floor, Full Threshold, Door Dwell.
-- Scenario 5 unlocks the **🛰 Dispatcher**, which hands each Call to exactly one Lift.
-- `Space` pauses, `1`–`4` set speed (1×/2×/4×/8×), and you can scroll or drag to look around (ctrl+scroll zooms).
+The game is made for desktop (mouse and keyboard).
 
-Sound: a bossa-nova "elevator music" soundtrack follows the time of day and gets tense when Passengers do, and each Lift Model has its own arrival chime. It's all synthesized in code (see `docs/adr/0003-synthesized-audio.md`); use the 🔊 button for volume and mute.
+- Pick a tool in the bottom toolbar, then **click and drag up or down** the Building to build. A Lift's Shaft follows the drag; Stairs, Escalators and Ramps stack one per Floor. Drag up for an up Escalator, down for a down one.
+- Click a Lift to open its card: choose a **Strategy**, mark it **Wheelbound only**, or sell it. **Click or drag along the lamps** beside its Shaft to paint which Floors it stops at, and drag the cones above and below it to resize it.
+- Click an Escalator to flip its direction (or press `F`, or double-click it). Click a Tenant to see its Traffic Demand now and its forecast for the day.
+- `Space` pauses, `1`–`4` set the speed, `Ctrl+Z` undoes a build (with a full refund) before the day starts, `Delete` sells, `Esc` deselects. Scroll to zoom; drag empty space, right-drag or use WASD/arrows to pan.
 
-Stars come from the average **Wait Time** and the share of **Stair Walkers**. After a day ends you can replay it with the same layout to iterate on your logic.
+**Frustration** comes from waiting beyond Patience (45 Game Seconds per Journey) and from **Effort**: each Floor on Stairs or a Ramp is 2 Effort and each Floor on an Escalator is 1. The first 2 Effort of a Journey are free, after which it climbs steeply. A Wheelbound person with no usable Route is **Stranded** and counts as maximum Frustration.
+
+**Stars** depend only on average Frustration. Each Scenario has a generous **Budget Cap**: you can build past it to experiment, but an over-budget layout can't pass. Your cheapest layout for each Star level and your quickest ★★★ layout are saved, and you can load them again.
+
+There are 6 Tutorials and 20 Buildings, unlocked one after another.
+
+Sound: a bossa-nova "elevator music" soundtrack follows the time of day and gets tense when people do. Lifts chime, Escalators hum and Stairs patter. It's all synthesized in code (see `docs/adr/0003-synthesized-audio.md`).
 
 ## Project layout
 
 - `src/sim/`: deterministic, headless simulation (no DOM or rendering). See `docs/adr/0002-deterministic-headless-sim.md`.
-- `src/render/`: PixiJS side-on renderer (all art is drawn in code).
+- `src/render/`: Three.js renderer with a locked side-on camera (ADR 0004); all models are built in code.
 - `src/audio/`: synthesized music and sound effects (composer, Web Audio engine, director).
-- `src/ui/`: HUD, panels, screens, saved progress (localStorage).
+- `src/ui/`: HUD, toolbar, cards, demand badges, screens and saved personal bests (localStorage).
 - `CONTEXT.md`: the domain glossary. Use its terms.
-- `docs/adr/`: architecture decisions (two clocks, deterministic sim, synthesized audio).
+- `docs/adr/`: architecture decisions (two clocks, deterministic sim, synthesized audio, Three.js side view, instant horizontal movement).
 
 ```bash
-npm test          # simulation tests, including "every Scenario can earn 3 stars"
-npm run balance   # print scores for reference layouts in each Scenario
+npm test          # simulation tests (Effort rules, Wheelbound routing, Throughput, budget, scenarios)
+npm run balance   # play automatic layouts in each Scenario and print the cheapest per Star
 npm run build     # type-check and build to dist/
 ```
 

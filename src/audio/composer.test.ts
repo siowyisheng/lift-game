@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { BARS_PER_CHORUS, chord, chordAt, composeBar, phraseOf, sectionAt, type Section } from './composer';
-import { RUSH_HOURS, rushHourAt } from '../sim/rush';
 import { hm } from '../sim/time';
 
 const bar = (n: number, section: Section, tension = 0, minorTurn = false) =>
@@ -62,19 +61,12 @@ describe('arrangement', () => {
   });
 });
 
-describe('sections and Rush Hours', () => {
+describe('sections', () => {
   it('maps the Day Clock to sections', () => {
-    expect(sectionAt(hm('06:30'), false)).toBe('dawn');
-    expect(sectionAt(hm('10:00'), false)).toBe('day');
-    expect(sectionAt(hm('12:00'), true)).toBe('lunch');
-    expect(sectionAt(hm('20:00'), false)).toBe('night');
-  });
-
-  it('names three non-overlapping Rush Hours', () => {
-    expect(RUSH_HOURS.map((r) => r.id)).toEqual(['morning', 'lunch', 'evening']);
-    expect(rushHourAt(hm('08:00'))?.id).toBe('morning');
-    expect(rushHourAt(hm('12:30'))?.id).toBe('lunch');
-    expect(rushHourAt(hm('18:00'))?.id).toBe('evening');
-    expect(rushHourAt(hm('15:00'))).toBeNull();
+    expect(sectionAt(hm('06:30'))).toBe('dawn');
+    expect(sectionAt(hm('10:00'))).toBe('day');
+    expect(sectionAt(hm('12:00'))).toBe('lunch');
+    expect(sectionAt(hm('15:00'))).toBe('day');
+    expect(sectionAt(hm('20:00'))).toBe('night');
   });
 });

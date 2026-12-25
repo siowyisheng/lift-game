@@ -8,10 +8,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "balance": "vite-node scripts/balance.ts"
+    "balance": "vite-node scripts/balance.ts",
+    "tune": "vite-node scripts/tune.ts"
   },
   "dependencies": {
-    "pixi.js": "^8.23.0"
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
