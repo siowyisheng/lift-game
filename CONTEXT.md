@@ -19,8 +19,12 @@ One unit of width on a Floor; the grid on which Tenants and Transport are placed
 _Avoid_: Tile, square, block
 
 **Tenant**:
-An occupant placed by the Scenario on one or more Cells of a Floor (e.g. Office, Residential, Restaurant, Hotel, Shopping, Clinic), with its own Traffic Demand. A Floor may hold several Tenants.
+An occupant placed by the Scenario on one or more Cells of a Floor (e.g. Office, Residential, Restaurant, Hotel, Shopping, Clinic, Cinema), with its own Traffic Demand. A Floor may hold several Tenants. Passengers move instantly along a Floor; only travel between Floors takes time.
 _Avoid_: Room, zone, business
+
+**Ingress / Egress**:
+A place where Passengers enter / leave the Building (e.g. the street entrance, a Metro Station, a Parking Garage, which may be below ground).
+_Avoid_: Entrance, exit, spawn
 
 **Circulation Space**:
 The Cells not taken by Tenants (lobbies, corridors, atria), where the player may build Transport.
@@ -51,6 +55,10 @@ _Avoid_: Elevator bank, column
 **Lift**:
 A car that moves within a Shaft and carries people between the Floors it serves; usable by everyone.
 _Avoid_: Elevator, car, cab
+
+**Wheelbound-Only Lift**:
+A Lift the player has marked so that only Wheelbound Passengers may board it.
+_Avoid_: Accessible lift, priority lift
 
 **Lift Model**:
 A buildable kind of Lift with its own stats (e.g. capacity, top speed, acceleration, door speed, cost).
@@ -114,12 +122,24 @@ _Avoid_: Request, hail, button press, hall call
 A destination a Passenger selects from inside a Lift.
 _Avoid_: Stop request, floor button
 
+**Journey**:
+One trip by one Passenger: from an Ingress to a Tenant, from a Tenant to an Egress, or from one Tenant to another.
+_Avoid_: Trip, travel
+
 **Route**:
-The sequence of Transports (with any changes between them) a Passenger plans to reach their destination.
-_Avoid_: Path, itinerary, journey
+The sequence of Transports a Passenger plans to complete a Journey; changing between Transports on a Floor is instant and free of Frustration.
+_Avoid_: Path, itinerary
+
+**Throughput**:
+The most Passengers per minute that Stairs, an Escalator or a Ramp can carry; beyond it, Passengers queue, and queueing counts as Wait Time.
+_Avoid_: Capacity, flow rate
+
+**Patience**:
+How long a Passenger can wait, summed over a Journey, before waiting starts adding Frustration; the same for everyone.
+_Avoid_: Tolerance, timeout, grace
 
 **Frustration**:
-How unhappy a Passenger is with their trip, which rises as their trip goes badly and is capped at Max Frustration. Passengers never give up; they keep going however frustrated they are.
+How unhappy a Passenger is with a Journey, capped at Max Frustration. It rises from Wait Time beyond Patience, from using more than one flight of Stairs or Ramp in the Journey (rising exponentially with each extra one), and from using three or more Escalators (mild at three and four, then rising steeply). Passengers never give up; they keep going however frustrated they are.
 _Avoid_: Anger, mood, stress
 
 **Max Frustration**:
@@ -137,19 +157,15 @@ A playable level: a Building with its Tenants and Circulation Space, a Budget Ca
 _Avoid_: Level, stage, mission
 
 **Budget Cap**:
-A single, deliberately generous limit on a Scenario's total Spend; the player cannot build beyond it.
+A single, deliberately generous limit on a Scenario's total Spend. The player may build beyond it to experiment, but a layout over the Budget Cap cannot pass the Scenario.
 _Avoid_: Money, funds, budget
 
 **Spend**:
 The total build cost of the Transports in a layout.
 _Avoid_: Cost, expenses
 
-**Rush Hour**:
-One of three fixed, named windows of heavy traffic shared by every Scenario: Morning Rush (07:30–10:00, mostly up), Lunch Rush (11:45–13:30) and Evening Rush (17:00–19:00, mostly down).
-_Avoid_: Peak, surge
-
 **Wait Time**:
-How long a Passenger waits for a Lift, from placing a Call until boarding; shown on results but not what Stars are decided by.
+How long a Passenger spends waiting during a Journey, for Lifts or in a Throughput queue, summed over the Journey; shown on results but not what Stars are decided by.
 _Avoid_: Queue time, delay
 
 **Day Clock**:
@@ -161,7 +177,7 @@ The unit in which motion, Frustration and Wait Time are measured; a fixed number
 _Avoid_: Tick, real second, sim time
 
 **Stars**:
-The 0–3 rating a Scenario awards, decided only by average Frustration across all Passengers in the day. For each Star level the game records the lowest-Spend layout that reached it, and for 3 Stars also the lowest average Wait Time.
+The 0–3 rating a Scenario awards, decided only by average Frustration across all Passengers in the day. For each Star level the game saves, locally, the player's lowest-Spend layout that reached it, and for 3 Stars also the lowest average Wait Time.
 _Avoid_: Grade, rank, medal
 
 **Hako-chan**:
@@ -171,5 +187,6 @@ _Avoid_: Guide, tutor
 ## Flagged ambiguities
 
 - "Stair Walker" used to mean a Passenger who gave up on Lifts and walked; retired now that Stairs are Transport and nobody gives up.
-- "Patience" used to mean a time-out before giving up; retired unless re-defined as part of how Frustration rises.
+- "Patience" used to mean a per-Tenant time-out before giving up; now one constant allowance of waiting per Journey.
+- "Rush Hour" (three fixed traffic windows) is retired; busy periods come only from Tenants' own schedules.
 - "Shaft Slot" (fixed Lift positions) is replaced by Circulation Space.
