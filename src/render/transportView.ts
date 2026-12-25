@@ -106,7 +106,7 @@ export class TransportView {
       v.group.traverse((o) => {
         if (o instanceof THREE.LineSegments) (o.material as THREE.LineBasicMaterial) = selected ? SELECTED_LINE : LINE;
       });
-      v.group.position.y = f.selling ? -0.05 : 0;
+      v.group.position.y = floorY(f.floor) + (f.selling ? -0.05 : 0);
     }
     for (const [id, v] of this.flights) {
       if (liveF.has(id)) continue;
